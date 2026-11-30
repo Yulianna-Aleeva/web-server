@@ -20,14 +20,18 @@ class ProductListView(ListView):
     paginate_by = 3
 
     def get_queryset(self):
-        return Product.objects.select_related('category').filter(is_available=True).order_by('-created_at')
+        qs = Product.objects.select_related('category').filter(is_available=True).order_by('-created_at')
+        if self.request.user.has_perm('catalog.can_unpublish_product'):
+            return qs
+        return qs.filter(is_published=True)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        cats = {c.name.lower(): c.id for c in Category.objects.all()}
         context['cat_aroma'] = Category.objects.filter(name='Ароматерапия').first()
         context['cat_spa'] = Category.objects.filter(name='СПА и массаж').first()
         context['cat_sleep'] = Category.objects.filter(name='Сон и уют').first()
+        if self.request.user.has_perm('catalog.can_unpublish_product'):
+            context['pending_count'] = Product.objects.filter(is_published=False).count()
         return context
 
 
@@ -84,6 +88,9 @@ class ProductUnpublishView(LoginRequiredMixin, View):
             raise PermissionDenied
         product.is_published = not product.is_published
         product.save()
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+        if next_url:
+            return redirect(next_url)
         return redirect('catalog:product_detail', pk=product.pk)
 
 
@@ -117,7 +124,17 @@ class CatalogListView(ListView):
             return 6
 
     def get_queryset(self):
-        queryset = Product.objects.select_related('category').all()
+        user = self.request.user
+        if user.has_perm('catalog.can_unpublish_product'):
+            queryset = Product.objects.select_related('category').all()
+            if self.request.GET.get('status') == 'pending':
+                queryset = queryset.filter(is_published=False)
+        elif user.is_authenticated:
+            queryset = Product.objects.select_related('category').filter(
+                Q(is_published=True) | Q(owner=user)
+            )
+        else:
+            queryset = Product.objects.select_related('category').filter(is_published=True)
 
         # Фильтр по категории
         category_id = self.request.GET.get('category')
@@ -148,6 +165,9 @@ class CatalogListView(ListView):
         context['selected_sort'] = self.request.GET.get('sort', '-created_at')
         context['selected_per_page'] = self.request.GET.get('per_page', '6')
         context['search_query'] = self.request.GET.get('q', '')
+        if self.request.user.has_perm('catalog.can_unpublish_product'):
+            context['pending_count'] = Product.objects.filter(is_published=False).count()
+            context['selected_status'] = self.request.GET.get('status', '')
         return context
 
 

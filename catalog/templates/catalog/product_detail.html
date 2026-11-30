@@ -21,7 +21,8 @@
             <a href="{% url 'catalog:catalog_list' %}" class="btn btn-outline-secondary btn-sm">← Назад в каталог</a>
             <div class="d-flex flex-wrap gap-2">
                 {% if user == product.owner or perms.catalog.can_unpublish_product %}
-                <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-outline-dark btn-sm">Редактировать</a>
+                <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-outline-dark btn-sm">
+                    Редактировать</a>
                 {% endif %}
                 {% if perms.catalog.can_unpublish_product %}
                 <form method="post" action="{% url 'catalog:product_unpublish' product.pk %}" class="d-inline">
@@ -42,11 +43,14 @@
 
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             {% if product.category.name == 'Ароматерапия' %}
-            <span class="badge bg-warning text-dark" style="font-size: 0.75rem; padding: 0.35em 0.65em;">🕯️ {{ product.category.name }}</span>
+            <span class="badge bg-warning text-dark" style="font-size: 0.75rem; padding: 0.35em 0.65em;">🕯️
+                {{ product.category.name }}</span>
             {% elif product.category.name == 'СПА и массаж' %}
-            <span class="badge bg-success" style="font-size: 0.75rem; padding: 0.35em 0.65em;">🛁 {{ product.category.name }}</span>
+            <span class="badge bg-success" style="font-size: 0.75rem; padding: 0.35em 0.65em;">🛁
+                {{ product.category.name }}</span>
             {% else %}
-            <span class="badge bg-primary" style="font-size: 0.75rem; padding: 0.35em 0.65em;">🌙 {{ product.category.name }}</span>
+            <span class="badge bg-primary" style="font-size: 0.75rem; padding: 0.35em 0.65em;">🌙
+                {{ product.category.name }}</span>
             {% endif %}
             {% if product.is_published %}
             <span class="badge bg-success-subtle text-success" style="font-size: 0.75rem;">Опубликовано</span>
