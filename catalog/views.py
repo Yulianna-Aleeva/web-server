@@ -82,7 +82,7 @@ class ProductUnpublishView(LoginRequiredMixin, View):
         product = get_object_or_404(Product, pk=pk)
         if not request.user.has_perm('catalog.can_unpublish_product'):
             raise PermissionDenied
-        product.is_published = False
+        product.is_published = not product.is_published
         product.save()
         return redirect('catalog:product_detail', pk=product.pk)
 
