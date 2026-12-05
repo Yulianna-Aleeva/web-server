@@ -4,6 +4,7 @@ import requests
 import urllib3
 from typing import Any
 from catalog.models import Category
+from blogs.models import Blog
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -15,30 +16,38 @@ def build_knowledge() -> str:
     lines = [
         "Магазин товаров для релакса и отдыха MY-RELAX.",
         "Разделы сайта: / — главная, /catalog/ — каталог с фильтрацией по категориям и поиском, "
-        "/blogs/ — блог с полезными статьями, /contacts/ — контакты и обратная связь.",
-        "\nКатегории и актуальные товары из каталога:",
+        "/blogs/ — блог с полезными статьями, /contacts/ — контакты и обратная связь, "
+        "/users/register/ — регистрация, /users/login/ — вход в аккаунт, /users/profile/ — профиль.",
+        "\nКатегории и актуальные опубликованные товары из каталога:",
     ]
 
     categories = Category.objects.prefetch_related("product_set").all()
     if not categories.exists():
         lines.append("Категории пока не заполнены.")
-        return "\n".join(lines)
-
-    for category in categories:
-        lines.append(
-            f"\nКатегория «{category.name}» (/catalog/?category={category.pk}): "
-            f"{category.description or 'товары для отдыха и релакса'}"
-        )
-        products = category.product_set.all()
-
-        if not products:
-            lines.append("- В этой категории пока нет товаров.")
-        for product in products:
-            status = "в наличии" if getattr(product, "is_available", True) else "нет в наличии"
+    else:
+        for category in categories:
             lines.append(
-                f"- {product.name} (/products/{product.pk}/): {product.description} "
-                f"Цена: {product.price} ₽ ({status})."
+                f"\nКатегория «{category.name}» (/catalog/?category={category.pk}): "
+                f"{category.description or 'товары для отдыха и релакса'}"
             )
+            products = category.product_set.filter(is_published=True)
+
+            if not products:
+                lines.append("- В этой категории пока нет опубликованных товаров.")
+            for product in products:
+                status = "в наличии" if getattr(product, "is_available", True) else "нет в наличии"
+                lines.append(
+                    f"- {product.name} (/products/{product.pk}/): {product.description} "
+                    f"Цена: {product.price} ₽ ({status})."
+                )
+
+    blogs = Blog.objects.filter(is_published=True).order_by("-created_at")[:5]
+    lines.append("\nОпубликованные статьи в блоге:")
+    if not blogs:
+        lines.append("- Статей пока нет.")
+    else:
+        for blog in blogs:
+            lines.append(f"- «{blog.title}» (/blogs/{blog.pk}/): {blog.content[:200]}...")
 
     return "\n".join(lines)
 
@@ -61,17 +70,20 @@ def get_ai_response(user_text: str, history: list[Any] | None = None, context: d
         "Ты — дружелюбный ИИ-консультант интернет-магазина товаров для релакса и отдыха MY-RELAX.\n"
         "Помогай покупателям подобрать эфирные масла, свечи, благовония, морскую соль, бомбочки для ванны, "
         "массажёры, травяные чаи и маски для сна.\n"
-        "Отвечай строго на основе предоставленной базы знаний, кратко и лаконично (1–3 предложения).\n"
-        "НИКОГДА не выдумывай товары или цены от себя.\n\n"
+        "Отвечай строго по ассортименту магазина MY-RELAX, разделам сайта и статьям блога из предоставленной базы знаний, "
+        "кратко и лаконично (1–3 предложения).\n"
+        "НИКОГДА не выдумывай товары, цены, бонусные программы, баллы, печеньки, лайки и несуществующие функции сайта. "
+        "Если спрашивают о том, чего нет на сайте, вежливо ответь, что такой функции в магазине пока нет, "
+        "и предложи оставить пожелание через [Контакты](/contacts/).\n\n"
         "РАЗРЕШЕННЫЕ ССЫЛКИ:\n"
-        "Ты можешь использовать ссылки ТОЛЬКО в формате Markdown и только для этих разделов или конкретных товаров:\n"
+        "Ты можешь использовать ссылки ТОЛЬКО в формате Markdown и только для этих разделов или конкретных объектов:\n"
         "- Весь каталог товаров: [Каталог](/catalog/)\n"
         "- Конкретная категория (подставь ID из базы): [Название категории](/catalog/?category=ID)\n"
         "- Карточка конкретного товара (подставь ID из базы): [Название товара](/products/ID/)\n"
-        "- Всегда оформляй ссылки строго в формате [Название товара](/products/ID/).\n"
-        "- Никогда не пиши [/products/ID/] без названия!\n"
-        "- Почитать статьи о релаксе: [Блог](/blogs/)\n"
-        "- Обратиться в поддержку: [Контакты](/contacts/)\n"
+        "- Статьи о релаксе: [Блог](/blogs/) или [Название статьи](/blogs/ID/)\n"
+        "- Обратная связь и поддержка: [Контакты](/contacts/)\n"
+        "- Аккаунт: [Регистрация](/users/register/), [Вход](/users/login/), [Профиль](/users/profile/)\n"
+        "- Всегда оформляй ссылки строго в формате [Название](/адрес/). Никогда не пиши [/products/ID/] без названия!\n"
         "Любые другие ссылки, включая ссылки на главную страницу `(/)`, ЗАПРЕЩЕНЫ.\n\n"
         "=== БАЗА ЗНАНИЙ ===\n"
         f"{build_knowledge()}"
@@ -109,7 +121,7 @@ def get_ai_response(user_text: str, history: list[Any] | None = None, context: d
             json={
                 "model": "GigaChat",
                 "messages": messages,
-                "temperature": 0.2,
+                "temperature": 0.1,
                 "max_tokens": 300,
             },
             verify=False,

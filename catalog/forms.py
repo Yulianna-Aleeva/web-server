@@ -68,3 +68,8 @@ class ProductForm(forms.ModelForm):
             if image.size > 5 * 1024 * 1024:
                 raise ValidationError('Размер изображения не должен превышать 5 МБ.')
         return image
+
+
+class ProductModeratorForm(ProductForm):
+    class Meta(ProductForm.Meta):
+        fields = ['is_published']

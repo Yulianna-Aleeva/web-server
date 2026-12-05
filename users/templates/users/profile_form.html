@@ -7,12 +7,13 @@
     <div class="card shadow-sm border-0 p-4" style="border-radius: 12px;">
         <div class="text-center mb-3">
             {% if user.avatar %}
-                <img src="{{ user.avatar.url }}" alt="Аватар"
-                     class="rounded-circle shadow-sm mb-2"
-                     style="width: 90px; height: 90px; object-fit: cover;">
+            <img src="{{ user.avatar.url }}" alt="Аватар"
+                 class="rounded-circle shadow-sm mb-2"
+                 style="width: 90px; height: 90px; object-fit: cover;">
             {% else %}
-                <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-2"
-                     style="width: 90px; height: 90px; font-size: 2.2rem;">💆</div>
+            <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-2"
+                 style="width: 90px; height: 90px; font-size: 2.2rem;">💆
+            </div>
             {% endif %}
             <h2 class="fw-bold mb-0">Мой профиль</h2>
             <p class="text-muted small mb-0">{{ user.email }}</p>

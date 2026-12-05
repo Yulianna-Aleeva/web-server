@@ -1,7 +1,7 @@
 import json
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse, JsonResponse
-from .forms import ProductForm
+from .forms import ProductForm, ProductModeratorForm
 from .models import Product, Contact, Category, Feedback
 from datetime import datetime
 from django.views.decorators.csrf import csrf_exempt
@@ -11,6 +11,7 @@ from django.views.generic import ListView, DetailView, CreateView, TemplateView,
 from django.utils.decorators import method_decorator
 from django.db.models import Q
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 
 
 class ProductListView(ListView):
@@ -19,14 +20,18 @@ class ProductListView(ListView):
     paginate_by = 3
 
     def get_queryset(self):
-        return Product.objects.select_related('category').filter(is_available=True).order_by('-created_at')
+        qs = Product.objects.select_related('category').filter(is_available=True).order_by('-created_at')
+        if self.request.user.has_perm('catalog.can_unpublish_product'):
+            return qs
+        return qs.filter(is_published=True)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        cats = {c.name.lower(): c.id for c in Category.objects.all()}
         context['cat_aroma'] = Category.objects.filter(name='Ароматерапия').first()
         context['cat_spa'] = Category.objects.filter(name='СПА и массаж').first()
         context['cat_sleep'] = Category.objects.filter(name='Сон и уют').first()
+        if self.request.user.has_perm('catalog.can_unpublish_product'):
+            context['pending_count'] = Product.objects.filter(is_published=False).count()
         return context
 
 
@@ -42,11 +47,23 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
     template_name = 'catalog/product_form.html'
     success_url = reverse_lazy('catalog:home')
 
+    def form_valid(self, form):
+        form.instance.owner = self.request.user
+        return super().form_valid(form)
+
 
 class ProductUpdateView(LoginRequiredMixin, UpdateView):
     model = Product
     form_class = ProductForm
     template_name = 'catalog/product_form.html'
+
+    def get_form_class(self):
+        user = self.request.user
+        if user == self.object.owner:
+            return ProductForm
+        if user.has_perm('catalog.can_unpublish_product'):
+            return ProductModeratorForm
+        raise PermissionDenied
 
     def get_success_url(self):
         return reverse('catalog:product_detail', args=[self.object.pk])
@@ -56,6 +73,25 @@ class ProductDeleteView(LoginRequiredMixin, DeleteView):
     model = Product
     template_name = 'catalog/product_confirm_delete.html'
     success_url = reverse_lazy('catalog:home')
+
+    def dispatch(self, request, *args, **kwargs):
+        obj = self.get_object()
+        if obj.owner != request.user and not request.user.has_perm('catalog.delete_product'):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class ProductUnpublishView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+        if not request.user.has_perm('catalog.can_unpublish_product'):
+            raise PermissionDenied
+        product.is_published = not product.is_published
+        product.save()
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+        if next_url:
+            return redirect(next_url)
+        return redirect('catalog:product_detail', pk=product.pk)
 
 
 class ContactsView(TemplateView):
@@ -88,7 +124,17 @@ class CatalogListView(ListView):
             return 6
 
     def get_queryset(self):
-        queryset = Product.objects.select_related('category').all()
+        user = self.request.user
+        if user.has_perm('catalog.can_unpublish_product'):
+            queryset = Product.objects.select_related('category').all()
+            if self.request.GET.get('status') == 'pending':
+                queryset = queryset.filter(is_published=False)
+        elif user.is_authenticated:
+            queryset = Product.objects.select_related('category').filter(
+                Q(is_published=True) | Q(owner=user)
+            )
+        else:
+            queryset = Product.objects.select_related('category').filter(is_published=True)
 
         # Фильтр по категории
         category_id = self.request.GET.get('category')
@@ -119,6 +165,9 @@ class CatalogListView(ListView):
         context['selected_sort'] = self.request.GET.get('sort', '-created_at')
         context['selected_per_page'] = self.request.GET.get('per_page', '6')
         context['search_query'] = self.request.GET.get('q', '')
+        if self.request.user.has_perm('catalog.can_unpublish_product'):
+            context['pending_count'] = Product.objects.filter(is_published=False).count()
+            context['selected_status'] = self.request.GET.get('status', '')
         return context
 
 
