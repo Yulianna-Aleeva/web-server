@@ -12,20 +12,23 @@
     <p class="text-muted small">← Воспользуйтесь боковым меню для перехода в нужный раздел.</p>
 </div>
 
+
 <!-- Плитки категорий с логотипами -->
 <div class="row g-3 mb-5">
+
     <!-- 1. Ароматерапия (logo1.jpeg) -->
     <div class="col-12 col-md-4">
-        <a href="{% url 'catalog:catalog_list' %}{% if cat_aroma %}?category={{ cat_aroma.pk }}{% endif %}"
+        <a href="{% if cat_aroma %}{% url 'catalog:category_products' cat_aroma.pk %}{% else %}
+        {% url 'catalog:catalog_list' %}{% endif %}"
            class="text-decoration-none text-dark">
-            <div class="card h-100 bg-white shadow-sm rounded-4 p-3 p-xl-4 d-flex flex-column flex-xl-row
-            align-items-center text-center text-xl-start gap-3"
+            <div class="card h-100 bg-white shadow-sm rounded-4 p-3 p-xxl-4 d-flex flex-row flex-md-column flex-xxl-row
+ align-items-center text-start text-md-center text-xxl-start gap-3"
                  style="border: 2px solid #f0c14b;">
                 <img src="{% static 'images/logo1.jpeg' %}"
                      alt="Ароматерапия"
                      class="rounded-circle flex-shrink-0 category-logo">
                 <div>
-                    <h5 class="fw-bold mb-1">Ароматерапия</h5>
+                    <h5 class="fw-bold mb-1 text-xxl-nowrap">Ароматерапия</h5>
                     <p class="text-muted small mb-0">Эфирные масла, свечи и благовония для гармонии.</p>
                 </div>
             </div>
@@ -34,16 +37,17 @@
 
     <!-- 2. СПА и массаж (logo2.jpg) -->
     <div class="col-12 col-md-4">
-        <a href="{% url 'catalog:catalog_list' %}{% if cat_spa %}?category={{ cat_spa.pk }}{% endif %}"
+        <a href="{% if cat_spa %}{% url 'catalog:category_products' cat_spa.pk %}
+        {% else %}{% url 'catalog:catalog_list' %}{% endif %}"
            class="text-decoration-none text-dark">
-            <div class="card h-100 bg-white shadow-sm rounded-4 p-3 p-xl-4 d-flex flex-column flex-xl-row
-            align-items-center text-center text-xl-start gap-3"
+            <div class="card h-100 bg-white shadow-sm rounded-4 p-3 p-xxl-4 d-flex flex-row flex-md-column flex-xxl-row
+             align-items-center text-start text-md-center text-xxl-start gap-3"
                  style="border: 2px solid #4c6b5c;">
                 <img src="{% static 'images/logo2.jpg' %}"
                      alt="СПА и массаж"
                      class="rounded-circle flex-shrink-0 category-logo">
                 <div>
-                    <h5 class="fw-bold mb-1">СПА и массаж</h5>
+                    <h5 class="fw-bold mb-1 text-xxl-nowrap">СПА и массаж</h5>
                     <p class="text-muted small mb-0">Морская соль, бомбочки для ванны и массажёры.</p>
                 </div>
             </div>
@@ -52,22 +56,24 @@
 
     <!-- 3. Сон и уют (logo3.jpeg) -->
     <div class="col-12 col-md-4">
-        <a href="{% url 'catalog:catalog_list' %}{% if cat_sleep %}?category={{ cat_sleep.pk }}{% endif %}"
+        <a href="{% if cat_sleep %}{% url 'catalog:category_products' cat_sleep.pk %}
+        {% else %}{% url 'catalog:catalog_list' %}{% endif %}"
            class="text-decoration-none text-dark">
-            <div class="card h-100 bg-white shadow-sm rounded-4 p-3 p-xl-4 d-flex flex-column flex-xl-row
-            align-items-center text-center text-xl-start gap-3"
+            <div class="card h-100 bg-white shadow-sm rounded-4 p-3 p-xxl-4 d-flex flex-row flex-md-column flex-xxl-row
+             align-items-center text-start text-md-center text-xxl-start gap-3"
                  style="border: 2px solid #5c9ce6;">
                 <img src="{% static 'images/logo3.jpeg' %}"
                      alt="Сон и уют"
                      class="rounded-circle flex-shrink-0 category-logo">
                 <div>
-                    <h5 class="fw-bold mb-1">Сон и уют</h5>
+                    <h5 class="fw-bold mb-1 text-xxl-nowrap">Сон и уют</h5>
                     <p class="text-muted small mb-0">Травяные чаи и шёлковые маски для отдыха.</p>
                 </div>
             </div>
         </a>
     </div>
 </div>
+
 
 <!-- Список товаров из базы данных -->
 <hr class="my-5">
@@ -88,6 +94,7 @@
         {% endif %}
     </div>
 </div>
+
 <div id="products-container">
     <div class="row g-2 g-lg-4">
         {% for product in page_obj %}
@@ -140,6 +147,7 @@
         <p class="text-muted">Товаров пока нет.</p>
         {% endfor %}
     </div>
+
 
     <!-- Навигация по страницам (пагинация) -->
     {% if page_obj.has_other_pages %}
