@@ -125,7 +125,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 #     }
 
 
-# === НАСТРОЙКИ ОТПРАВКИ ПОЧТЫ (вывод писем в консоль - АКТИВНО) ===
+# === НАСТРОЙКИ ОТПРАВКИ ПОЧТЫ (вывод писем в консоль) ===
 # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 # DEFAULT_FROM_EMAIL = 'noreply@my-relax.ru'
 
@@ -143,3 +143,16 @@ AUTH_USER_MODEL = 'users.CustomUser'
 LOGIN_URL = 'users:login'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
+
+# === НАСТРОЙКА КЕШИРОВАНИЯ REDIS ===
+CACHE_ENABLED = os.getenv('CACHE_ENABLED', 'True') == 'True'
+if CACHE_ENABLED:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': os.getenv('REDIS_LOCATION', 'redis://127.0.0.1:6379/1'),
+            'OPTIONS': {
+                'protocol': 2,
+            },
+        }
+    }
