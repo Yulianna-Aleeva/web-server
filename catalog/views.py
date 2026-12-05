@@ -13,8 +13,7 @@ from django.db.models import Q
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.views.decorators.cache import cache_page
-from .services import get_products_by_category
-
+from .services import get_products_by_category, get_published_products
 
 
 class CategoryProductsView(ListView):
@@ -153,7 +152,7 @@ class CatalogListView(ListView):
                 Q(is_published=True) | Q(owner=user)
             )
         else:
-            queryset = Product.objects.select_related('category').filter(is_published=True)
+            queryset = get_published_products()
 
         # Фильтр по категории
         category_id = self.request.GET.get('category')
