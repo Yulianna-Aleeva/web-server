@@ -1,0 +1,74 @@
+{% extends 'catalog/base.html' %}
+
+{% block title %}{{ category.name }} — Магазин MY-RELAX{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="fw-bold mb-1">
+            {% if category.name == 'Ароматерапия' %}🕯️
+            {% elif category.name == 'СПА и массаж' %}🛁
+            {% else %}🌙{% endif %}
+            {{ category.name }}
+        </h1>
+        {% if category.description %}
+        <p class="text-muted mb-0">{{ category.description }}</p>
+        {% endif %}
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{% url 'catalog:home' %}" class="btn btn-outline-secondary btn-sm">← На главную</a>
+        <a href="{% url 'catalog:catalog_list' %}" class="btn btn-outline-dark btn-sm">Весь каталог</a>
+    </div>
+</div>
+
+<div class="row g-2 g-lg-4">
+    {% for product in products %}
+    <div class="col-4">
+        <div class="card h-100 shadow-sm border-0 catalog-card">
+            {% if product.image %}
+            <div class="ratio ratio-4x3">
+                <img src="{{ product.image.url }}"
+                     onerror="this.onerror=null; this.src='/media/{{ product.image.name }}';"
+                     alt="{{ product.name }}">
+            </div>
+            {% endif %}
+
+            <div class="card-body p-2 p-lg-3 d-flex flex-column">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                    <span class="badge catalog-badge {% if product.category.name == 'Ароматерапия' %}
+                    bg-warning text-dark{% elif product.category.name == 'СПА и массаж' %}
+                    bg-success{% else %}bg-primary{% endif %}">
+                        {% if product.category.name == 'Ароматерапия' %}🕯️
+                        {% elif product.category.name == 'СПА и массаж' %}🛁
+                        {% else %}🌙{% endif %}
+                        {{ product.category.name }}
+                    </span>
+                    <span class="badge catalog-badge {% if product.is_available %}
+                    bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                        {% if product.is_available %}В наличии{% else %}Нет в наличии{% endif %}
+                    </span>
+                </div>
+
+                <h5 class="card-title fw-bold mb-1 catalog-title">{{ product.name }}</h5>
+                <p class="card-text text-muted flex-grow-1 mb-2 catalog-desc">
+                    {{ product.description|truncatechars:85 }}
+                </p>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-auto pt-2 border-top">
+                    <span class="fw-bold text-dark text-nowrap catalog-price">
+                        {{ product.price|floatformat:0 }} ₽
+                    </span>
+                    <a href="{% url 'catalog:product_detail' product.pk %}"
+                       class="btn btn-outline-dark btn-sm px-2 py-1">Подробнее</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-light text-center py-4">В этой категории пока нет опубликованных товаров.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
