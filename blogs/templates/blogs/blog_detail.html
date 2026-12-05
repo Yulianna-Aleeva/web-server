@@ -16,18 +16,40 @@
     </div>
     {% endif %}
     <div class="card-body p-4">
-        <div class="d-flex justify-content-between text-muted small mb-3">
+        <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
             <span>Опубликовано: {{ blog.created_at|date:"d.m.Y H:i" }}</span>
-            <span>Просмотров: {{ blog.views_count }}</span>
+            <div class="d-flex align-items-center gap-2">
+                {% if perms.blogs.change_blog %}
+                <span class="badge {% if blog.is_published %}bg-success-subtle text-success{% else %}
+                bg-secondary-subtle text-secondary{% endif %}">
+                    {% if blog.is_published %}Опубликовано{% else %}Не опубликовано{% endif %}
+                </span>
+                {% endif %}
+                <span>Просмотров: {{ blog.views_count }}</span>
+            </div>
         </div>
         <h1 class="fw-bold mb-4">{{ blog.title }}</h1>
-        <div class="fs-5 lh-base mb-4">{{ blog.content|linebreaks }}</div>
-        <div class="d-flex gap-2 border-top pt-3">
-            {% if user.is_authenticated %}
+        <div class="fs-5 lh-base mb-4">
+            {{ blog.content|linebreaks }}
+        </div>
+        {% if perms.blogs.change_blog or perms.blogs.delete_blog %}
+        <div class="d-flex flex-wrap gap-2 border-top pt-3">
+            {% if perms.blogs.change_blog %}
             <a href="{% url 'blogs:blog_update' blog.pk %}" class="btn btn-outline-secondary btn-sm">Редактировать</a>
+            <form method="post" action="{% url 'blogs:blog_toggle_publish' blog.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit"
+                        class="btn btn-sm {% if blog.is_published %}btn-outline-warning text-dark{% else %}
+                        btn-outline-success{% endif %}">
+                    {% if blog.is_published %}Снять с публикации{% else %}Опубликовать{% endif %}
+                </button>
+            </form>
+            {% endif %}
+            {% if perms.blogs.delete_blog %}
             <a href="{% url 'blogs:blog_delete' blog.pk %}" class="btn btn-outline-danger btn-sm">Удалить</a>
             {% endif %}
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

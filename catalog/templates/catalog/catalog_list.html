@@ -4,37 +4,60 @@
 
 {% block content %}
 <div id="catalog-container">
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h1 class="fw-bold mb-1">🌿 Каталог товаров</h1>
             <p class="text-muted mb-0">Выберите категорию, отсортируйте по цене или воспользуйтесь поиском.</p>
         </div>
-        {% if user.is_authenticated %}
-        <a href="{% url 'catalog:product_create' %}" class="btn btn-dark fw-bold text-nowrap">+ Добавить товар</a>
-        {% endif %}
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if perms.catalog.can_unpublish_product %}
+            <a href="?sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}"
+               class="btn btn-sm {% if not selected_status %}btn-dark{% else %}btn-outline-dark{% endif %}">
+                Все товары
+            </a>
+            <a href="?status=pending&sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}"
+               class="btn btn-sm {% if selected_status == 'pending' %}btn-warning fw-bold{% else %}btn-outline-warning
+               text-dark{% endif %}">⏳ Ждут публикации
+                {% if pending_count %}<span class="badge bg-danger ms-1">{{ pending_count }}</span>{% endif %}
+            </a>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+            <a href="{% url 'catalog:product_create' %}" class="btn btn-dark fw-bold text-nowrap">+ Добавить товар</a>
+            {% endif %}
+        </div>
     </div>
 
     <!-- Панель фильтров, поиска и сортировки -->
     <div class="card shadow-sm border-0 p-2 p-md-3 mb-3 rounded-3">
         <div class="d-flex flex-wrap gap-2 mb-2">
-            <a href="?sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}"
+            <a href="?status={{ selected_status }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}
+            &q={{ search_query }}"
                class="btn btn-sm {% if not selected_category %}btn-dark{% else %}btn-outline-dark{% endif %}">
                 Все категории
             </a>
             {% for cat in categories %}
-                {% with active=selected_category|add:'' current=cat.id|stringformat:'s' %}
-                <a href="?category={{ cat.id }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}"
-                   class="btn btn-sm {% if cat.name == 'Ароматерапия' %}{% if active == current %}btn-warning fw-bold{% else %}btn-outline-warning text-dark{% endif %}{% elif cat.name == 'СПА и массаж' %}{% if active == current %}btn-success fw-bold{% else %}btn-outline-success{% endif %}{% else %}{% if active == current %}btn-primary fw-bold{% else %}btn-outline-primary{% endif %}{% endif %}">
-                    {% if cat.name == 'Ароматерапия' %}🕯️{% elif cat.name == 'СПА и массаж' %}🛁{% else %}🌙{% endif %} {{ cat.name }}
-                </a>
-                {% endwith %}
+            {% with active=selected_category|add:'' current=cat.id|stringformat:'s' %}
+            <a href="?category={{ cat.id }}&status={{ selected_status }}&sort={{ selected_sort }}
+                &per_page={{ selected_per_page }}&q={{ search_query }}"
+               class="btn btn-sm {% if cat.name == 'Ароматерапия' %}{% if active == current %}btn-warning
+                   fw-bold{% else %}btn-outline-warning text-dark{% endif %}{% elif cat.name == 'СПА и массаж' %}
+                   {% if active == current %}btn-success fw-bold{% else %}btn-outline-success{% endif %}{% else %}
+                   {% if active == current %}btn-primary fw-bold{% else %}btn-outline-primary{% endif %}{% endif %}">
+                {% if cat.name == 'Ароматерапия' %}🕯️{% elif cat.name == 'СПА и массаж' %}🛁{% else %}🌙{% endif %}
+                {{ cat.name }}
+            </a>
+            {% endwith %}
             {% endfor %}
         </div>
 
         <form method="GET" class="row g-2 align-items-center mb-0">
             {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+            {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
             <div class="col-md-4">
-                <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Поиск по названию или описанию...">
+                <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm"
+                       placeholder="Поиск по названию или описанию...">
             </div>
             <div class="col-md-3">
                 <select id="sort-select" name="sort" class="form-select form-select-sm">
@@ -65,25 +88,50 @@
             <div class="card h-100 shadow-sm border-0 catalog-card">
                 {% if product.image %}
                 <div class="ratio ratio-4x3 overflow-hidden catalog-card-img">
-                    <img src="{{ product.image.url }}" onerror="this.onerror=null; this.src='/media/{{ product.image.name }}';" alt="{{ product.name }}">
+                    <img src="{{ product.image.url }}"
+                         onerror="this.onerror=null; this.src='/media/{{ product.image.name }}';"
+                         alt="{{ product.name }}">
                 </div>
                 {% endif %}
                 <div class="card-body p-2 p-lg-3 d-flex flex-column">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                        <span class="badge catalog-badge {% if product.category.name == 'Ароматерапия' %}bg-warning text-dark{% elif product.category.name == 'СПА и массаж' %}bg-success{% else %}bg-primary{% endif %}">
-                            {% if product.category.name == 'Ароматерапия' %}🕯️{% elif product.category.name == 'СПА и массаж' %}🛁{% else %}🌙{% endif %} {{ product.category.name }}
+                        <span class="badge catalog-badge {% if product.category.name == 'Ароматерапия' %}bg-warning
+                        text-dark{% elif product.category.name == 'СПА и массаж' %}bg-success{% else %}
+                        bg-primary{% endif %}">
+                            {% if product.category.name == 'Ароматерапия' %}
+                            🕯️{% elif product.category.name == 'СПА и массаж' %}🛁{% else %}🌙{% endif %}
+                            {{ product.category.name }}
                         </span>
-                        <span class="badge catalog-badge {% if product.is_available %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                        <span class="badge catalog-badge {% if product.is_available %}bg-success-subtle
+                        text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
                             {% if product.is_available %}В наличии{% else %}Нет в наличии{% endif %}
                         </span>
                     </div>
 
                     <h5 class="card-title fw-bold mb-1 catalog-title">{{ product.name }}</h5>
-                    <p class="card-text text-muted flex-grow-1 mb-2 catalog-desc">{{ product.description|truncatechars:85 }}</p>
+                    <p class="card-text text-muted flex-grow-1 mb-2 catalog-desc">
+                        {{ product.description|truncatechars:85 }}
+                    </p>
 
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-auto pt-2 border-top">
-                        <span class="fw-bold text-dark text-nowrap catalog-price">{{ product.price|floatformat:0 }} ₽</span>
-                        <a href="{% url 'catalog:product_detail' product.pk %}" class="btn btn-outline-dark btn-sm px-2 py-1">Подробнее</a>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-auto pt-2
+                    border-top">
+                        <span class="fw-bold text-dark text-nowrap catalog-price">
+                            {{ product.price|floatformat:0 }} ₽
+                        </span>
+                        <a href="{% url 'catalog:product_detail' product.pk %}"
+                           class="btn btn-outline-dark btn-sm px-2 py-1">Подробнее</a>
+
+                        {% if perms.catalog.can_unpublish_product %}
+                        <form method="post" action="{% url 'catalog:product_unpublish' product.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit"
+                                    class="btn btn-sm px-2 py-1 {% if product.is_published %}btn-outline-warning
+                                    text-dark{% else %}btn-outline-success{% endif %}">
+                                {% if product.is_published %}Снять{% else %}Опубликовать{% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -101,17 +149,25 @@
         <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
             <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&category={{ selected_category }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}">← Назад</a>
+                <a class="page-link"
+                   href="?page={{ page_obj.previous_page_number }}&category={{ selected_category }}
+                   &status={{ selected_status }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}
+                   &q={{ search_query }}">← Назад</a>
             </li>
             {% endif %}
             {% for num in page_obj.paginator.page_range %}
             <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                <a class="page-link" href="?page={{ num }}&category={{ selected_category }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}">{{ num }}</a>
+                <a class="page-link"
+                   href="?page={{ num }}&category={{ selected_category }}&status={{ selected_status }}
+                   &sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}">{{ num }}</a>
             </li>
             {% endfor %}
             {% if page_obj.has_next %}
             <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}&category={{ selected_category }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}&q={{ search_query }}">Вперёд →</a>
+                <a class="page-link"
+                   href="?page={{ page_obj.next_page_number }}&category={{ selected_category }}
+                   &status={{ selected_status }}&sort={{ selected_sort }}&per_page={{ selected_per_page }}
+                   &q={{ search_query }}">Вперёд →</a>
             </li>
             {% endif %}
         </ul>
@@ -122,56 +178,61 @@
 
 {% block extra_js %}
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-    const container = document.getElementById("catalog-container");
-    if (!container) return;
+    document.addEventListener("DOMContentLoaded", () => {
+        const container = document.getElementById("catalog-container");
+        if (!container) return;
 
-    const syncControls = () => {
-        const params = new URLSearchParams(window.location.search);
-        const sortSel = document.getElementById("sort-select");
-        const perPageSel = document.getElementById("per-page-select");
-        if (sortSel) sortSel.value = params.get("sort") || "{{ selected_sort|escapejs }}";
-        if (perPageSel) perPageSel.value = params.get("per_page") || "{{ selected_per_page|escapejs }}";
-    };
+        const syncControls = () => {
+            const params = new URLSearchParams(window.location.search);
+            const sortSel = document.getElementById("sort-select");
+            const perPageSel = document.getElementById("per-page-select");
+            if (sortSel) sortSel.value = params.get("sort") || "{{ selected_sort|escapejs }}";
+            if (perPageSel) perPageSel.value = params.get("per_page") || "{{ selected_per_page|escapejs }}";
+        };
 
-    const updateCatalog = async (url, scrollToTop = false) => {
-        try {
-            const html = await (await fetch(url)).text();
-            const newBlock = new DOMParser().parseFromString(html, "text/html").getElementById("catalog-container");
-            if (newBlock) {
-                container.innerHTML = newBlock.innerHTML;
-                window.history.pushState({}, "", url);
-                syncControls();
-                if (scrollToTop) window.scrollTo({ top: 0, behavior: "smooth" });
-            }
-        } catch {
-            window.location.href = url;
-        }
-    };
+        const updateCatalog = async (url, scrollToTop = false) => {
+            try {
+                    const html = await (await fetch(url)).text();
+                    const newBlock = new DOMParser()
+                    .parseFromString(html, "text/html")
+                    .getElementById("catalog-container");
+                    if (newBlock) {
+                        container.innerHTML = newBlock.innerHTML;
+                        window.history.pushState({}, "", url);
+                        syncControls();
+                        if (scrollToTop) window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                } catch {
+                    window.location.href = url;
+                }
+            };
 
-    const submitForm = form => {
-        const params = new URLSearchParams(new FormData(form));
-        updateCatalog(`${window.location.pathname}?${params.toString()}`);
-    };
+            const submitForm = form => {
+                const params = new URLSearchParams(new FormData(form));
+                updateCatalog(`${window.location.pathname}?${params.toString()}`);
+            };
 
-    container.addEventListener("click", e => {
-        const link = e.target.closest("a");
-        const href = link?.getAttribute("href");
-        if (href && (href.startsWith("?") || href === window.location.pathname)) {
-            e.preventDefault();
-            updateCatalog(link.href, Boolean(link.closest(".pagination")));
-        }
-    });
+            container.addEventListener("click", e => {
+                const link = e.target.closest("a");
+                const href = link?.getAttribute("href");
+                if (href && (href.startsWith("?") || href === window.location.pathname)) {
+                    e.preventDefault();
+                    updateCatalog(link.href, Boolean(link.closest(".pagination")));
+                }
+            });
 
-    container.addEventListener("submit", e => {
-        if (e.target.matches("form")) { e.preventDefault(); submitForm(e.target); }
-    });
+            container.addEventListener("submit", e => {
+                if (e.target.matches('form[method="GET"], form[method="get"]')) {
+                    e.preventDefault();
+                    submitForm(e.target);
+                }
+            });
 
-    container.addEventListener("change", e => {
-        if (e.target.matches("select") && e.target.form) submitForm(e.target.form);
-    });
+            container.addEventListener("change", e => {
+                if (e.target.matches("select") && e.target.form) submitForm(e.target.form);
+            });
 
-    syncControls();
-});
+            syncControls();
+        });
 </script>
 {% endblock %}

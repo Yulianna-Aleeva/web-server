@@ -219,3 +219,5 @@ __marimo__/
 /.idea/
 *.sqlite3
 media/
+
+full_backup.json

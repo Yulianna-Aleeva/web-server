@@ -1,11 +1,13 @@
 import os
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from .forms import BlogForm
 from .models import Blog
 from django.conf import settings
 from django.core.mail import send_mail
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.views import View
 
 
 class BlogListView(ListView):
@@ -14,6 +16,8 @@ class BlogListView(ListView):
     context_object_name = 'blogs'
 
     def get_queryset(self):
+        if self.request.user.has_perm('blogs.change_blog'):
+            return Blog.objects.all().order_by('-created_at')
         return Blog.objects.filter(is_published=True).order_by('-created_at')
 
 
@@ -38,14 +42,16 @@ class BlogDetailView(DetailView):
         return obj
 
 
-class BlogCreateView(LoginRequiredMixin, CreateView):
+class BlogCreateView(PermissionRequiredMixin, CreateView):
+    permission_required = 'blogs.add_blog'
     model = Blog
     form_class = BlogForm
     template_name = 'blogs/blog_form.html'
     success_url = reverse_lazy('blogs:blog_list')
 
 
-class BlogUpdateView(LoginRequiredMixin, UpdateView):
+class BlogUpdateView(PermissionRequiredMixin, UpdateView):
+    permission_required = 'blogs.change_blog'
     model = Blog
     form_class = BlogForm
     template_name = 'blogs/blog_form.html'
@@ -54,7 +60,18 @@ class BlogUpdateView(LoginRequiredMixin, UpdateView):
         return reverse('blogs:blog_detail', kwargs={'pk': self.object.pk})
 
 
-class BlogDeleteView(LoginRequiredMixin, DeleteView):
+class BlogDeleteView(PermissionRequiredMixin, DeleteView):
+    permission_required = 'blogs.delete_blog'
     model = Blog
     template_name = 'blogs/blog_confirm_delete.html'
     success_url = reverse_lazy('blogs:blog_list')
+
+
+class BlogPublishToggleView(PermissionRequiredMixin, View):
+    permission_required = 'blogs.change_blog'
+
+    def post(self, request, pk):
+        blog = get_object_or_404(Blog, pk=pk)
+        blog.is_published = not blog.is_published
+        blog.save()
+        return redirect(request.META.get('HTTP_REFERER', 'blogs:blog_list'))

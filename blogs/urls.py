@@ -5,6 +5,7 @@ from .views import (
     BlogCreateView,
     BlogUpdateView,
     BlogDeleteView,
+    BlogPublishToggleView,
 )
 
 app_name = 'blogs'
@@ -15,4 +16,5 @@ urlpatterns = [
     path('create/', BlogCreateView.as_view(), name='blog_create'),
     path('<int:pk>/update/', BlogUpdateView.as_view(), name='blog_update'),
     path('<int:pk>/delete/', BlogDeleteView.as_view(), name='blog_delete'),
+    path('<int:pk>/toggle-publish/', BlogPublishToggleView.as_view(), name='blog_toggle_publish'),
 ]
