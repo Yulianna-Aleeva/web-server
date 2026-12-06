@@ -12,6 +12,23 @@ from django.utils.decorators import method_decorator
 from django.db.models import Q
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.views.decorators.cache import cache_page
+from .services import get_products_by_category, get_published_products
+
+
+class CategoryProductsView(ListView):
+    model = Product
+    template_name = 'catalog/category_products.html'
+    context_object_name = 'products'
+
+    def get_queryset(self):
+        self.category = get_object_or_404(Category, pk=self.kwargs['pk'])
+        return get_products_by_category(self.category.pk)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['category'] = self.category
+        return context
 
 
 class ProductListView(ListView):
@@ -35,6 +52,7 @@ class ProductListView(ListView):
         return context
 
 
+@method_decorator(cache_page(60 * 15), name='dispatch')
 class ProductDetailView(LoginRequiredMixin, DetailView):
     model = Product
     template_name = 'catalog/product_detail.html'
@@ -134,7 +152,7 @@ class CatalogListView(ListView):
                 Q(is_published=True) | Q(owner=user)
             )
         else:
-            queryset = Product.objects.select_related('category').filter(is_published=True)
+            queryset = get_published_products()
 
         # Фильтр по категории
         category_id = self.request.GET.get('category')
